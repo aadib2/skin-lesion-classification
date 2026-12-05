@@ -1,7 +1,8 @@
 # skin-lesion-classification
 Final Project for MATH 540: Mathematical Data Science
 
-Skin lesion classification on HAM10000, comparing a base CNN trained from scratch with DenseNet201 transfer learning (classifier head only).
+Skin lesion classification on HAM10000, comparing a base CNN trained from scratch with DenseNet201 transfer learning.
+This README will be updated as we progress through the project.
 
 ## Layout
 
