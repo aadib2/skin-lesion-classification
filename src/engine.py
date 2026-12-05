@@ -1,33 +1,24 @@
-import torch, torch.nn as nn
-from torchvision import models
+"""Model-agnostic training / evaluation utilities shared by both models."""
+import torch
+import torch.nn as nn
 from sklearn.metrics import balanced_accuracy_score, f1_score
 
-NUM_CLASSES = 7
-device = "cuda" if torch.cuda.is_available() else "cpu"
+from .config import DEVICE, NUM_CLASSES
 
-def setup_model():
-    weights = models.DenseNet201_Weights.IMAGENET1K_V1
-    model = models.densenet201(weights=weights)
-
-    # freeze convolutional backbone
-    for p in model.features.parameters():
-        p.requires_grad = False
-
-    model.classifier = nn.Linear(model.classifier.in_features, NUM_CLASSES) # 1920 -> 7, defines new classifier head
-    
-    return model.to(device)
 
 def compute_class_weights(train_labels, num_classes=NUM_CLASSES):
-    """Inverse-frequency weights: N / (K * n_c). Pass TRAINING labels only (ints 0..K-1)."""
+    """Inverse-frequency weights: N / (K * n_c). Pass training labels only (ints 0..K-1)."""
     labels = torch.as_tensor(train_labels, dtype=torch.long)
     counts = torch.bincount(labels, minlength=num_classes).float()
-    return (len(labels) / (num_classes * counts.clamp(min=1))).to(device)
+    return (len(labels) / (num_classes * counts.clamp(min=1))).to(DEVICE)
+
 
 def setup_training(model, class_weights=None, lr=1e-3, weight_decay=1e-2):
-    criterion = nn.CrossEntropyLoss(weight=class_weights)
-    trainable = [p for p in model.parameters() if p.requires_grad] # should only pull classifier layer
+    criterion = nn.CrossEntropyLoss(weight=class_weights) # weighted cross entropy
+    trainable = [p for p in model.parameters() if p.requires_grad]  # should only pull classifier layer
     optimizer = torch.optim.AdamW(trainable, lr=lr, weight_decay=weight_decay)
     return criterion, optimizer
+
 
 def set_train_mode(model):
     """model.train(), but keep a fully frozen backbone (and its BatchNorm stats) in eval mode."""
@@ -43,10 +34,9 @@ def train_loop(dataloader, model, criterion, optimizer):
     loss_sum, weight_sum = 0.0, 0.0
     all_preds, all_labels = [], []
 
-
     for batch, (images, labels) in enumerate(dataloader):
         logits = model(images)
-        loss = criterion(logits, labels) # get loss
+        loss = criterion(logits, labels)  # get loss
 
         optimizer.zero_grad()
         loss.backward()
@@ -60,9 +50,10 @@ def train_loop(dataloader, model, criterion, optimizer):
         loss_sum += loss.item() * batch_weight
         weight_sum += batch_weight
 
-        all_preds.extend(logits.argmax(dim=1).cpu().tolist())
+        all_preds.extend(logits.argmax(dim=1).cpu().tolist()) # class prediction is the index of logit with max value
         all_labels.extend(labels.cpu().tolist())
 
+    # return summary of loss, accuracy, f1, and set of predictions and labels
     return {
         "loss": loss_sum / weight_sum,
         "acc": sum(p == y for p, y in zip(all_preds, all_labels)) / len(all_labels),
@@ -73,4 +64,4 @@ def train_loop(dataloader, model, criterion, optimizer):
     }
 
 
-    
+# TODO: evaluate(), fit()
