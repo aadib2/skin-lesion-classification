@@ -1,5 +1,6 @@
 """Model-agnostic training / evaluation utilities shared by both models."""
 import copy
+import numpy as np
 import torch
 import torch.nn as nn
 from sklearn.metrics import balanced_accuracy_score, f1_score
@@ -9,7 +10,8 @@ from .config import DEVICE, NUM_CLASSES
 
 def compute_class_weights(train_labels, num_classes=NUM_CLASSES):
     """Inverse-frequency weights: N / (K * n_c). Pass training labels only (ints 0..K-1)."""
-    labels = torch.as_tensor(train_labels, dtype=torch.long)
+    # np.array copies so read only inputs (pandas .values) don't trigger a non-writable tensor warning
+    labels = torch.from_numpy(np.array(train_labels, dtype=np.int64))
     counts = torch.bincount(labels, minlength=num_classes).float()
     return (len(labels) / (num_classes * counts.clamp(min=1))).to(DEVICE)
 
