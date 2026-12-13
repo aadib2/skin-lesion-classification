@@ -20,9 +20,16 @@ DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 # ---- dataset / labels ----
 KAGGLE_DATASET = "kmader/skin-cancer-mnist-ham10000"
 
+# for multiclass
 CLASSES = ['akiec', 'bcc', 'bkl', 'df', 'mel', 'nv', 'vasc']  # sorted dx codes
 LABEL_MAP = {label: idx for idx, label in enumerate(CLASSES)}
 NUM_CLASSES = len(CLASSES)
+
+# for binary class setup
+MALIGNANT_DX = ['mel', 'bcc', 'akiec']
+BINARY_CLASSES = ['benign', 'malignant']
+NUM_BINARY_CLASSES = len(BINARY_CLASSES)
+BINARY_LABEL_MAP = {label: int(label in MALIGNANT_DX) for label in CLASSES}  # 0 = benign, 1 = malignant
 
 DX_FULL_NAMES = {
     'nv': 'Melanocytic nevi',

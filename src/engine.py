@@ -35,7 +35,7 @@ def train_loop(dataloader, model, criterion, optimizer):
     set_train_mode(model)
 
     loss_sum, weight_sum = 0.0, 0.0
-    all_preds, all_labels = [], []
+    all_preds, all_labels, all_probs = [], [], []
 
     for batch, (images, labels) in enumerate(dataloader):
         images, labels = images.to(DEVICE), labels.to(DEVICE)
@@ -56,6 +56,7 @@ def train_loop(dataloader, model, criterion, optimizer):
 
         all_preds.extend(logits.argmax(dim=1).cpu().tolist()) # class prediction is the index of logit with max value
         all_labels.extend(labels.cpu().tolist())
+        all_probs.extend(logits.detach().softmax(dim=1).cpu().tolist())  # per-class probabilities (for AUROC / thresholds)
 
     # return summary of loss, accuracy, f1, and set of predictions and labels
     return {
@@ -65,6 +66,7 @@ def train_loop(dataloader, model, criterion, optimizer):
         "macro_f1": f1_score(all_labels, all_preds, average="macro", zero_division=0),
         "preds": all_preds,
         "labels": all_labels,
+        "probs": all_probs,
     }
 
 
@@ -73,7 +75,7 @@ def train_loop(dataloader, model, criterion, optimizer):
 def evaluate(dataloader, model, criterion):
     model.eval()
     loss_sum, weight_sum = 0.0, 0.0
-    all_preds, all_labels = [],[]
+    all_preds, all_labels, all_probs = [], [], []
 
     for images, labels in dataloader:
         images, labels = images.to(DEVICE), labels.to(DEVICE)
@@ -86,6 +88,7 @@ def evaluate(dataloader, model, criterion):
 
         all_preds.extend(logits.argmax(dim=1).cpu().tolist())
         all_labels.extend(labels.cpu().tolist())
+        all_probs.extend(logits.softmax(dim=1).cpu().tolist())
 
     return {
         "loss": loss_sum / weight_sum,
@@ -94,6 +97,7 @@ def evaluate(dataloader, model, criterion):
         "macro_f1": f1_score(all_labels, all_preds, average="macro", zero_division=0),
         "preds": all_preds,
         "labels": all_labels,
+        "probs": all_probs,
     }
 
 
@@ -107,8 +111,8 @@ def fit(model, train_dl, valid_dl, criterion, optimizer, epochs=40, patience=8, 
         scheduler.step(va["loss"])
 
         history.append({"epoch": epoch,
-                        **{f"train_{k}": v for k, v in tr.items() if k not in ("preds", "labels")},
-                        **{f"valid_{k}": v for k, v in va.items() if k not in ("preds", "labels")},
+                        **{f"train_{k}": v for k, v in tr.items() if k not in ("preds", "labels", "probs")},
+                        **{f"valid_{k}": v for k, v in va.items() if k not in ("preds", "labels", "probs")},
                         "lr": optimizer.param_groups[0]["lr"]})
         print(f"[{epoch:02d}] train loss {tr['loss']:.3f} f1 {tr['macro_f1']:.3f} | "
               f"valid loss {va['loss']:.3f} acc {va['acc']:.3f} bal_acc {va['bal_acc']:.3f} f1 {va['macro_f1']:.3f}")

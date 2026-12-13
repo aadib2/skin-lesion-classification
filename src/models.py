@@ -39,7 +39,7 @@ class BaseCNN(nn.Module):
 
 
 # we can build DenseNet quite easily by loading the pre-trained weights from torchvision
-def build_densenet201():
+def build_densenet201(num_classes=NUM_CLASSES):
     weights = models.DenseNet201_Weights.IMAGENET1K_V1
     model = models.densenet201(weights=weights)
 
@@ -47,7 +47,7 @@ def build_densenet201():
     for p in model.features.parameters():
         p.requires_grad = False
 
-    model.classifier = nn.Linear(model.classifier.in_features, NUM_CLASSES)  # 1920 -> 7, defines new classifier head
+    model.classifier = nn.Linear(model.classifier.in_features, num_classes)  # 1920 -> num_classes (7 multi-class, 2 binary), new classifier head
 
     return model.to(DEVICE)
 

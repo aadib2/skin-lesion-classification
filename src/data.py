@@ -29,7 +29,7 @@ def build_image_paths(data_dir):
 
 
 class HAM10000(Dataset):
-    def __init__(self, dataframe, label_map=LABEL_MAP, transform=None):
+    def __init__(self, dataframe, label_map, transform=None):
         self.df = dataframe.reset_index(drop=True)
         self.transform = transform
         self.label_map = label_map
@@ -85,10 +85,10 @@ def load_splits(data_dir=None, splits_dir=SPLITS_DIR):
     return tuple(splits)
 
 
-def make_datasets(train_df, valid_df, test_df):
-    training_data = HAM10000(train_df, transform=transform_train)
-    valid_data = HAM10000(valid_df, transform=transform_test)
-    test_data = HAM10000(test_df, transform=transform_test)
+def make_datasets(train_df, valid_df, test_df, label_map=LABEL_MAP):
+    training_data = HAM10000(train_df, label_map=label_map, transform=transform_train)
+    valid_data = HAM10000(valid_df, label_map=label_map, transform=transform_test)
+    test_data = HAM10000(test_df, label_map=label_map, transform=transform_test)
     return training_data, valid_data, test_data
 
 
