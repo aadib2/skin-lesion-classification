@@ -97,8 +97,8 @@ def evaluate(dataloader, model, criterion):
     }
 
 
-def fit(model, train_dl, valid_dl, criterion, optimizer, epochs=40, patience=8, ckpt_path=None):
-    scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="min", factor=0.1, patience=3)
+def fit(model, train_dl, valid_dl, criterion, optimizer, epochs=40, patience=8, lr_patience=3, lr_factor=0.1, ckpt_path=None):
+    scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="min", factor=lr_factor, patience=lr_patience)
     history, best_f1, best_state, bad_epochs = [], -1.0, None, 0
 
     for epoch in range(1, epochs + 1):

@@ -97,8 +97,8 @@ def make_dataloaders(training_data, valid_data, test_data, batch_size=BATCH_SIZE
     # pin memory enables faster CPU-to-GPU data transfers
     pinmem = torch.cuda.is_available()
 
-    train_dl = DataLoader(training_data, batch_size, shuffle=True, num_workers=4, pin_memory=pinmem)
-    valid_dl = DataLoader(valid_data, batch_size, shuffle=False, num_workers=4, pin_memory=pinmem)
-    test_dl = DataLoader(test_data, batch_size, shuffle=False, num_workers=4, pin_memory=pinmem)
+    train_dl = DataLoader(training_data, batch_size, shuffle=True, num_workers=0, pin_memory=pinmem)
+    valid_dl = DataLoader(valid_data, batch_size, shuffle=False, num_workers=0, pin_memory=pinmem)
+    test_dl = DataLoader(test_data, batch_size, shuffle=False, num_workers=0, pin_memory=pinmem)
     
     return train_dl, valid_dl, test_dl
